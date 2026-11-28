@@ -72,6 +72,7 @@
               {{ plex_container_network }}
           register: plex_network_deletion_result
           changed_when: plex_container_network in plex_network_deletion_result.stdout
+          failed_when: plex_network_deletion_result.rc != 0 and 'not found' not in plex_network_deletion_result.stderr
 
 - name: Check existence of Plex local data path
   ansible.builtin.stat:
