@@ -57,7 +57,7 @@ scenario() {
 	cat > defaults/main.yml <<-'YAML'
 		# renovate: datasource=docker depName=ghcr.io/linuxserver/plex versioning=semver
 		plex_version: 1.43.3
-		plex_arch: amd64
+		plex_architecture: amd64
 		plex_environment_variables_version: docker
 		plex_container_image_tag: "{{ plex_version }}"
 	YAML

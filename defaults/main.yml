@@ -34,7 +34,7 @@ plex_gpu_bind_path: ""
 
 # renovate: datasource=docker depName=ghcr.io/linuxserver/plex versioning=semver
 plex_version: 1.43.5
-plex_arch: amd64
+plex_architecture: amd64
 
 plex_uid: ""
 plex_gid: ""
