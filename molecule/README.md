@@ -65,11 +65,15 @@ What it does not prove:
 
 ## Scenarios
 
-Currently there is one testing scenario available.
+Currently these testing scenarios are available:
 
 ### `default`
 
 A standard Plex installation, with Traefik labels, a media bind mount, an additional volume, an additional container network, extra container arguments and additional labels all switched on, so that each of those code paths is exercised rather than merely defaulted away.
+
+### `default-stale-container`
+
+Tests that Plex is still considered to need a restart when its configuration changed, but the service was not restarted afterwards (e.g. because a previous run failed midway).
 
 ## Running
 
