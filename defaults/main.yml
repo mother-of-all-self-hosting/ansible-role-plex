@@ -331,7 +331,7 @@ plex_container_runtime: ""
 plex_environment_variables_nvidia_visible_devices: ""
 
 # Specify the timezone
-plex_environment_variables_tz: "Etc/UTC"
+plex_environment_variables_tz: UTC
 
 # Valid settings for 'plex_environment_variables_version' are:
 #
