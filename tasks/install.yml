@@ -37,25 +37,63 @@
     - labels
   register: plex_support_files_result
 
-- name: Ensure Plex container image is pulled via community.docker.docker_image_pull
-  when: devture_systemd_docker_base_container_image_pull_method == 'ansible-module'
-  community.docker.docker_image_pull:
-    name: "{{ plex_container_image }}"
-    pull: always
-  register: plex_container_image_pull_result_ansible_module
-  retries: "{{ devture_playbook_help_container_retries_count }}"
-  delay: "{{ devture_playbook_help_container_retries_delay }}"
-  until: plex_container_image_pull_result_ansible_module is not failed
+- name: Run if self-building of Plex container image is not enabled
+  when: "not plex_container_image_self_build | bool"
+  block:
+    - name: Ensure Plex container image is pulled via community.docker.docker_image_pull
+      when: devture_systemd_docker_base_container_image_pull_method == 'ansible-module'
+      community.docker.docker_image_pull:
+        name: "{{ plex_container_image }}"
+        pull: always
+      register: plex_container_image_pull_result_ansible_module
+      retries: "{{ devture_playbook_help_container_retries_count }}"
+      delay: "{{ devture_playbook_help_container_retries_delay }}"
+      until: plex_container_image_pull_result_ansible_module is not failed
 
-- name: Ensure Plex container image is pulled via ansible.builtin.command
-  when: devture_systemd_docker_base_container_image_pull_method == 'command'
-  ansible.builtin.command:
-    cmd: "{{ devture_systemd_docker_base_host_command_docker }} pull {{ plex_container_image }}"
-  register: plex_container_image_pull_result_command
-  retries: "{{ devture_playbook_help_container_retries_count }}"
-  delay: "{{ devture_playbook_help_container_retries_delay }}"
-  until: plex_container_image_pull_result_command is not failed
-  changed_when: "'Downloaded newer image' in plex_container_image_pull_result_command.stdout"
+    - name: Ensure Plex container image is pulled via ansible.builtin.command
+      when: devture_systemd_docker_base_container_image_pull_method == 'command'
+      ansible.builtin.command:
+        cmd: "{{ devture_systemd_docker_base_host_command_docker }} pull {{ plex_container_image }}"
+      register: plex_container_image_pull_result_command
+      retries: "{{ devture_playbook_help_container_retries_count }}"
+      delay: "{{ devture_playbook_help_container_retries_delay }}"
+      until: plex_container_image_pull_result_command is not failed
+      changed_when: "'Downloaded newer image' in plex_container_image_pull_result_command.stdout"
+
+- name: Run if self-building of Plex container image is enabled
+  when: "plex_container_image_self_build | bool"
+  block:
+    # A checkout owned by a different user (a uid change, an earlier clone by another user, etc.) would make the git task below fail on ownership or permissions.
+    - name: Ensure Plex repository ownership is correct on self-build
+      ansible.builtin.file:
+        path: "{{ plex_container_image_self_build_src_files_path }}"
+        state: directory
+        owner: "{{ plex_uid }}"
+        group: "{{ plex_gid }}"
+        recurse: true
+      tags: molecule-idempotence-notest
+
+    - name: Ensure Plex repository is present on self-build
+      ansible.builtin.git:
+        repo: "{{ plex_container_image_self_build_repo }}"
+        version: "{{ plex_container_image_self_build_repo_version }}"
+        dest: "{{ plex_container_image_self_build_src_files_path }}"
+        force: "yes"
+      # Keep this even though the task above normalizes ownership. Git may still see an ownership mismatch when Ansible becomes an unprivileged user.
+      environment:
+        GIT_CONFIG_COUNT: "1"
+        GIT_CONFIG_KEY_0: safe.directory
+        GIT_CONFIG_VALUE_0: "{{ plex_container_image_self_build_src_files_path }}"
+      register: plex_git_pull_results
+
+    - name: Ensure Plex container image is built
+      community.docker.docker_image_build:
+        name: "{{ plex_container_image_self_build_name }}"
+        dockerfile: "{{ plex_container_image_self_build_dockerfile }}"
+        path: "{{ plex_container_image_self_build_src_files_path }}"
+        pull: true
+        rebuild: "{{ 'always' if plex_git_pull_results.changed | bool else 'never' }}"
+      register: plex_container_image_build_result
 
 - name: Run if 'host' network is not specified to be used
   when: plex_container_network != 'host'
@@ -98,6 +136,7 @@
         plex_support_files_result.changed | default(false)
         or plex_container_image_pull_result_ansible_module.changed | default(false)
         or plex_container_image_pull_result_command.changed | default(false)
+        or plex_container_image_build_result.changed | default(false)
         or plex_network_creation_result_ansible_module.changed | default(false)
         or plex_network_creation_result_command.changed | default(false)
         or plex_systemd_service_result.changed | default(false)

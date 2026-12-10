@@ -53,6 +53,13 @@ plex_container_image_registry_prefix: "{{ plex_container_image_registry_prefix_u
 plex_container_image_registry_prefix_upstream: "{{ plex_container_image_registry_prefix_upstream_default }}"
 plex_container_image_registry_prefix_upstream_default: ghcr.io/
 
+plex_container_image_self_build: false
+plex_container_image_self_build_name: "linuxserver/plex:{{ plex_container_image_self_build_repo_version }}"
+plex_container_image_self_build_repo: "https://github.com/linuxserver/docker-plex.git"
+plex_container_image_self_build_repo_version: "master"
+plex_container_image_self_build_src_files_path: "{{ plex_base_path }}/docker-src"
+plex_container_image_self_build_dockerfile: "{{ 'Dockerfile' if plex_architecture == 'amd64' else 'Dockerfile.aarch64' }}"  # arm32 is not supported
+
 # The base container network. It will be auto-created by this role if it doesn't exist already.
 plex_container_network: "{{ plex_identifier }}"
 
