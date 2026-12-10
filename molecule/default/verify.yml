@@ -49,12 +49,12 @@
     # here rather than read back out of the inventory, so that a verify run
     # compares the running container against something stated, not against
     # whatever the scenario happens to say at the time.
-    plex_expected_uid: 1971
-    plex_expected_gid: 1971
-    plex_expected_hostname: plex.molecule.local
-    plex_expected_path_prefix: /plex-ui
-    plex_expected_timezone: Asia/Tokyo
-    plex_expected_timezone_abbreviation: JST
+    plex_verify_uid: 1971
+    plex_verify_gid: 1971
+    plex_verify_hostname: plex.molecule.local
+    plex_verify_path_prefix: /plex-ui
+    plex_verify_timezone: Asia/Tokyo
+    plex_verify_timezone_abbreviation: JST
 
   tasks:
     - name: Verify that Plex works
@@ -183,9 +183,9 @@
         - name: Assert that the role's uid and gid reached the container
           ansible.builtin.assert:
             that:
-              - plex_container.Config.User == (plex_expected_uid | string) ~ ':' ~ (plex_expected_gid | string)
-              - ('PUID=' ~ plex_expected_uid) in plex_container.Config.Env
-              - ('PGID=' ~ plex_expected_gid) in plex_container.Config.Env
+              - plex_container.Config.User == (plex_verify_uid | string) ~ ':' ~ (plex_verify_gid | string)
+              - ('PUID=' ~ plex_verify_uid) in plex_container.Config.Env
+              - ('PGID=' ~ plex_verify_gid) in plex_container.Config.Env
             fail_msg: >-
               The container runs as {{ plex_container.Config.User }}
               with {{ plex_container.Config.Env | select('match', 'P[UG]ID=') | list }}
@@ -194,9 +194,9 @@
         - name: Assert that the role's timezone reached the container environment
           ansible.builtin.assert:
             that:
-              - ('TZ=' ~ plex_expected_timezone) in plex_container.Config.Env
-            fail_msg: "templates/env.j2 did not put TZ={{ plex_expected_timezone }} on the container"
-            success_msg: "The container environment carries TZ={{ plex_expected_timezone }}"
+              - ('TZ=' ~ plex_verify_timezone) in plex_container.Config.Env
+            fail_msg: "templates/env.j2 did not put TZ={{ plex_verify_timezone }} on the container"
+            success_msg: "The container environment carries TZ={{ plex_verify_timezone }}"
 
         - name: Assert that the container image is the pinned version
           ansible.builtin.assert:
@@ -228,11 +228,11 @@
           ansible.builtin.assert:
             that:
               - plex_container.Config.Labels['traefik.enable'] == 'true'
-              - plex_container.Config.Labels['traefik.http.routers.plex.rule'] == 'Host(`' ~ plex_expected_hostname ~ '`) && PathPrefix(`' ~ plex_expected_path_prefix ~ '`)'
-              - plex_container.Config.Labels['traefik.http.middlewares.plex-strip-prefix.stripprefix.prefixes'] == plex_expected_path_prefix
+              - plex_container.Config.Labels['traefik.http.routers.plex.rule'] == 'Host(`' ~ plex_verify_hostname ~ '`) && PathPrefix(`' ~ plex_verify_path_prefix ~ '`)'
+              - plex_container.Config.Labels['traefik.http.middlewares.plex-strip-prefix.stripprefix.prefixes'] == plex_verify_path_prefix
               - plex_container.Config.Labels['traefik.http.services.plex.loadbalancer.server.port'] == '32400'
             fail_msg: "The Traefik labels are not what templates/labels.j2 should have produced: {{ plex_container.Config.Labels }}"
-            success_msg: "The Traefik labels route {{ plex_expected_hostname }}{{ plex_expected_path_prefix }} to port 32400"
+            success_msg: "The Traefik labels route {{ plex_verify_hostname }}{{ plex_verify_path_prefix }} to port 32400"
 
         - name: Assert that the additional labels and extra arguments reached the container
           ansible.builtin.assert:
@@ -258,13 +258,13 @@
         - name: Assert that the Plex process runs in the role's timezone, as the role's user
           ansible.builtin.assert:
             that:
-              - plex_process_identity.stdout_lines[0] == plex_expected_timezone_abbreviation
-              - plex_process_identity.stdout_lines[1] == plex_expected_uid | string
-              - plex_process_identity.stdout_lines[2] == plex_expected_gid | string
+              - plex_process_identity.stdout_lines[0] == plex_verify_timezone_abbreviation
+              - plex_process_identity.stdout_lines[1] == plex_verify_uid | string
+              - plex_process_identity.stdout_lines[2] == plex_verify_gid | string
             fail_msg: >-
               The container reports zone/uid/gid {{ plex_process_identity.stdout_lines }},
-              expected [{{ plex_expected_timezone_abbreviation }},
-              {{ plex_expected_uid }}, {{ plex_expected_gid }}]
+              expected [{{ plex_verify_timezone_abbreviation }},
+              {{ plex_verify_uid }}, {{ plex_verify_gid }}]
             success_msg: >-
               The Plex process runs in {{ plex_process_identity.stdout_lines[0] }}
               as {{ plex_process_identity.stdout_lines[1] }}:{{ plex_process_identity.stdout_lines[2] }}
