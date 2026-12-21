@@ -20,6 +20,8 @@
     - { "old": "plex_version_environment_variable", "new": "plex_environment_variables_version" }
     - { "old": "plex_container_additional_environment_variables", "new": "plex_environment_variables_additional_variables" }
     - { "old": "plex_container_image_force_pull", "new": "<removed> (the new community.docker.docker_image_pull module handles this natively)" }
+    - { "old": "plex_http_header_xss_protection", "new": "<removed> (deprecated; use plex_http_header_content_security_policy instead)" }
+    - { "old": "plex_floc_optout_enabled", "new": "<removed> (FLoC opt-out setting is obsolete)" }
 
 - name: Fail if required Plex settings not defined
   ansible.builtin.fail:
